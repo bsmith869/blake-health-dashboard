@@ -747,3 +747,27 @@ textarea { resize: vertical; }
     animation: none !important;
   }
 }
+
+.strava-card { border-color: rgba(252, 76, 2, 0.28); }
+.strava-connect { background: #fc4c02; color: #fff; gap: 8px; font-weight: 700; }
+.strava-connect.disabled, .strava-connect[aria-disabled="true"] { opacity: 0.45; pointer-events: none; }
+.strava-mark { font-size: 11px; transform: translateY(-1px); }
+.strava-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.strava-sync-line { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.strava-sub { margin: 16px 0 0; }
+.strava-sport { color: #fc7a3d; }
+.strava-total {
+  margin: 14px 0 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(252, 76, 2, 0.12);
+  color: #fc9a6a;
+  font-family: var(--mono);
+  font-size: 12px;
+  display: inline-block;
+}
+.strava-banner { margin: 4px 0 10px; padding: 10px 12px; border-radius: 14px; font-size: 14px; }
+.strava-banner.ok { background: rgba(61, 220, 151, 0.12); color: #b8f5d8; }
+.strava-banner.bad { background: rgba(255, 77, 85, 0.12); color: #ffd0d2; }
+.strava-note { margin-top: 10px; }
+.eyebrow { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }

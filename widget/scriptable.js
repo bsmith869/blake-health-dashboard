@@ -310,14 +310,16 @@ function drawMacros(ctx, x, y, w, data) {
 
 function drawHeader(ctx, width, data, offline, compact) {
   const title = data.name ? String(data.name).toUpperCase() : "BLAKE";
-  const dateText = compact && offline ? "OFFLINE" : formatDate(data.date) + (offline && !compact ? " · OFFLINE" : "");
-  paint(ctx, title, new Rect(16, 12, 120, 16), Font.boldSystemFont(12), offline && compact ? new Color(COLORS.warn) : new Color(COLORS.text), "left");
+  const workoutText = compact ? "" : workoutPhrase(data, width < 200);
+  let dateText = compact && offline ? "OFFLINE" : formatDate(data.date) + (offline && !compact ? " · OFFLINE" : "");
+  if (workoutText && !offline) dateText = workoutText + "  ·  " + dateText;
+  paint(ctx, title, new Rect(16, 12, 90, 16), Font.boldSystemFont(12), offline && compact ? new Color(COLORS.warn) : new Color(COLORS.text), "left");
   paint(
     ctx,
     dateText,
-    new Rect(120, 12, width - 136, 16),
-    Font.mediumSystemFont(11),
-    offline ? new Color(COLORS.warn) : new Color(COLORS.muted),
+    new Rect(100, 12, width - 116, 16),
+    Font.mediumSystemFont(workoutText ? 10 : 11),
+    offline ? new Color(COLORS.warn) : workoutText ? new Color("#FC7A3D") : new Color(COLORS.muted),
     "right",
   );
 }
@@ -412,6 +414,17 @@ function drawEmpty(ctx, width, height) {
   paint(ctx, "Offline", new Rect(16, height / 2 - 28, width - 32, 24), Font.boldSystemFont(18), new Color(COLORS.text), "center");
   const detail = height > 200 ? "Connect once while online. The last diary stays on the widget." : "No cached diary";
   paint(ctx, detail, new Rect(20, height / 2 + 2, width - 40, 36), Font.regularSystemFont(12), new Color(COLORS.muted), "center");
+}
+
+// Today's workouts, shown only when at least one is logged or synced.
+function workoutPhrase(data, compact) {
+  const workouts = data.workouts;
+  if (!workouts || !(Number(workouts.count) > 0)) return "";
+  const count = Number(workouts.count);
+  const parts = [count === 1 ? "1 WORKOUT" : count + " WORKOUTS"];
+  if (!compact && Number(workouts.minutes) > 0) parts.push(formatMacro(workouts.minutes) + " MIN");
+  if (Number(workouts.activeCalories) > 0) parts.push(formatKcal(workouts.activeCalories) + " KCAL");
+  return parts.join(" · ");
 }
 
 function drawSmall(ctx, data, offline) {

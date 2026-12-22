@@ -56,3 +56,21 @@ Weight body: `date`, `lbs`.
 Workout body: `date`, `name`, `source` (`peloton`, `strava`, or `other`), optional `calories`, `durationMin`, `outputKj`, `notes`.
 
 These routes are open so the widget and other tools can use them. The stored label is Blake. The app does not ask for an email, last name, address, or medical record.
+
+## Strava sync
+
+Peloton posts its workouts to Strava, so connecting Strava brings both in.
+
+Set `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` (from a Strava API app whose Authorization Callback Domain is `blake-health-dashboard.onrender.com`). Then tap **Connect Strava** on the dashboard.
+
+Optional: set `STRAVA_REFRESH_TOKEN` so the connection comes back after a Render free-tier restart wipes the local SQLite file. Optional: `STRAVA_REDIRECT_URI` overrides the callback URL.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/strava/status` | Connection state, today's and recent Strava workouts |
+| GET | `/api/strava/connect` | Start Strava OAuth |
+| GET | `/api/strava/callback` | OAuth return, stores tokens and syncs |
+| POST | `/api/strava/sync` | Sync recent activities now |
+| POST | `/api/strava/disconnect` | Forget stored tokens |
+
+Opening the dashboard or refreshing the widget syncs Strava at most every 10 minutes, waiting at most about 4 seconds. `GET /api/widget` adds `workouts: { count, activeCalories, minutes, items }` for today.

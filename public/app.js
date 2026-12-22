@@ -14,6 +14,9 @@ const state = {
   error: '',
   widgetError: '',
   scriptError: '',
+  strava: null,
+  stravaBanner: null,
+  stravaBusy: false,
 };
 
 let loadToken = 0;
@@ -537,10 +540,149 @@ function sourceLabel(source) {
 
 function workoutLine(workout) {
   const parts = [];
+  if (workout.sportType) parts.push(sportLabel(workout.sportType));
   if (workout.calories != null) parts.push(`${fmtKcal(workout.calories)} kcal`);
   if (workout.durationMin != null) parts.push(`${fmt(workout.durationMin)} min`);
   if (workout.outputKj != null) parts.push(`${fmt(workout.outputKj)} kJ`);
   return parts.length ? parts.join(' · ') : 'Add Strava or Peloton calories, duration, and output';
+}
+
+
+function sportLabel(sport) {
+  return String(sport || '').replace(/([a-z])([A-Z])/g, '$1 $2');
+}
+
+function stravaWhen(iso) {
+  if (!iso) return 'Not synced yet';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Not synced yet';
+  return 'Last synced ' + date.toLocaleString('en-US', { timeZone: 'America/Denver', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' MT';
+}
+
+function stravaDateLabel(workout) {
+  const parts = [];
+  if (workout.date) parts.push(formatShort(workout.date));
+  const time = String(workout.startTime || '').slice(11, 16);
+  if (/^\d{2}:\d{2}$/.test(time)) {
+    const hour = Number(time.slice(0, 2));
+    parts.push(((hour + 11) % 12) + 1 + ':' + time.slice(3) + ' ' + (hour < 12 ? 'AM' : 'PM'));
+  }
+  return parts.join(' · ');
+}
+
+function stravaRow(workout, showDate) {
+  const stats = [];
+  if (workout.durationMin != null) stats.push(fmt(workout.durationMin) + ' min');
+  if (workout.calories != null) stats.push(fmtKcal(workout.calories) + ' kcal');
+  if (workout.outputKj != null) stats.push(fmt(workout.outputKj) + ' kJ');
+  if (workout.distanceM) stats.push((workout.distanceM / 1609.344).toFixed(1) + ' mi');
+  const when = stravaDateLabel(showDate ? workout : { startTime: workout.startTime });
+  const line = [when, stats.join(' · ') || 'No stats yet'].filter(Boolean).join(' · ');
+  return el('article', { class: 'workout strava-row', 'data-testid': 'strava-workout' }, [
+    el('div', { class: 'meal-top' }, [
+      el('div', { class: 'meal-name' }, workout.name),
+      el('span', { class: 'source strava-sport' }, sportLabel(workout.sportType) || 'Workout'),
+    ]),
+    el('p', {}, line),
+  ]);
+}
+
+function stravaCard() {
+  const status = state.strava;
+  const card = el('article', { class: 'card strava-card', 'data-testid': 'strava-card' });
+  const head = el('div', { class: 'card-head' }, [el('h2', {}, 'Workouts & Strava')]);
+  card.append(head);
+  if (state.stravaBanner) {
+    card.append(el('div', { class: 'strava-banner ' + state.stravaBanner.tone, role: 'status', 'data-testid': 'strava-banner' }, state.stravaBanner.text));
+  }
+  if (!status) {
+    card.append(el('p', { class: 'empty-copy' }, 'Checking Strava…'));
+    return card;
+  }
+  if (!status.connected) {
+    const connect = el('a', {
+      class: 'btn strava-connect' + (status.configured ? '' : ' disabled'),
+      href: status.configured ? '/api/strava/connect' : null,
+      'aria-disabled': status.configured ? null : 'true',
+      'data-testid': 'connect-strava',
+    }, [
+      el('span', { class: 'strava-mark', 'aria-hidden': 'true' }, '▲'),
+      'Connect Strava',
+    ]);
+    head.append(el('span', { class: 'chip' }, 'Not connected'));
+    card.append(
+      el('p', { class: 'empty-copy' }, 'Sync Peloton and Strava workouts automatically. Peloton posts rides, runs, and strength sessions to Strava.'),
+      el('div', { class: 'strava-actions' }, [connect]),
+    );
+    if (!status.configured) {
+      card.append(el('p', { class: 'hint strava-note' }, 'Add your Strava Client ID & Secret to enable one-tap connect.'));
+    }
+  } else {
+    head.append(el('span', { class: 'chip ok' }, status.athleteName ? 'Connected · ' + status.athleteName : 'Connected'));
+    card.append(el('p', { class: 'strava-sync-line' }, stravaWhen(status.lastSyncedAt)));
+    card.append(el('div', { class: 'strava-actions' }, [
+      el('button', { type: 'button', class: 'btn strava-connect', 'data-action': 'strava-sync', disabled: state.stravaBusy ? '' : null, 'data-testid': 'strava-sync' }, state.stravaBusy ? 'Syncing…' : 'Sync now'),
+      el('button', { type: 'button', class: 'row-btn', 'data-action': 'strava-disconnect' }, 'Disconnect'),
+    ]));
+    if (status.lastError) card.append(el('p', { class: 'hint' }, 'The last Strava sync did not finish. Try Sync now.'));
+    if (!status.hasEnvRefreshToken) {
+      card.append(el('p', { class: 'hint strava-note' }, 'To stay connected after a Render restart, save the Strava refresh token as STRAVA_REFRESH_TOKEN on Render.'));
+    }
+    const today = status.todayWorkouts || [];
+    const recent = (status.recentWorkouts || []).filter((workout) => !today.some((item) => item.id === workout.id));
+    card.append(el('p', { class: 'eyebrow strava-sub' }, 'Today from Strava'));
+    if (!today.length) card.append(el('p', { class: 'empty-copy' }, 'No Strava workouts yet today.'));
+    for (const workout of today) card.append(stravaRow(workout, false));
+    if (recent.length) {
+      card.append(el('p', { class: 'eyebrow strava-sub' }, 'Recent'));
+      for (const workout of recent.slice(0, 8)) card.append(stravaRow(workout, true));
+    }
+  }
+  const summary = status.today;
+  if (summary && summary.count > 0) {
+    const bits = [summary.count + (summary.count === 1 ? ' workout today' : ' workouts today')];
+    if (summary.minutes > 0) bits.push(fmt(summary.minutes) + ' min');
+    if (summary.activeCalories > 0) bits.push(fmtKcal(summary.activeCalories) + ' kcal');
+    card.append(el('p', { class: 'strava-total' }, bits.join(' · ')));
+  }
+  return card;
+}
+
+async function loadStrava() {
+  try {
+    state.strava = await api('/api/strava/status');
+  } catch (error) {
+    state.strava = null;
+  }
+}
+
+async function syncStravaNow() {
+  if (state.stravaBusy) return;
+  state.stravaBusy = true;
+  renderDiary();
+  try {
+    await api('/api/strava/sync', { method: 'POST' });
+    state.stravaBanner = { tone: 'ok', text: 'Strava workouts synced.' };
+    toast('Strava synced');
+  } catch (error) {
+    state.stravaBanner = { tone: 'bad', text: error.message || 'Strava sync failed.' };
+  }
+  state.stravaBusy = false;
+  await loadStrava();
+  await reload();
+}
+
+function readStravaBanner() {
+  const params = new URLSearchParams(location.search);
+  const flag = params.get('strava');
+  if (!flag) return;
+  if (flag === 'connected') state.stravaBanner = { tone: 'ok', text: 'Strava connected. Your workouts are syncing.' };
+  else if (flag === 'unconfigured') state.stravaBanner = { tone: 'bad', text: 'Add your Strava Client ID & Secret to enable one-tap connect.' };
+  else state.stravaBanner = { tone: 'bad', text: 'Strava connection did not finish. Try Connect Strava again.' };
+  params.delete('strava');
+  const search = params.toString();
+  history.replaceState(null, '', location.pathname + (search ? '?' + search : '') + location.hash);
+  if (state.stravaBanner.tone === 'ok') setTimeout(() => { state.stravaBanner = null; renderDiary(); }, 8000);
 }
 
 function renderDiary() {
@@ -666,7 +808,7 @@ function renderDiary() {
 
   const nodes = [];
   if (state.error) nodes.push(el('div', { class: 'banner', role: 'alert' }, state.error));
-  nodes.push(summary, weightCard, log, workouts);
+  nodes.push(summary, weightCard, log, workouts, stravaCard());
   root.replaceChildren(...nodes);
   mountChart(chartHost, {
     startLbs: goal.startLbs,
@@ -860,6 +1002,7 @@ async function reload() {
     if (token !== loadToken) return;
     state.day = day;
     state.error = '';
+    await loadStrava();
     if (widgetResult.error) state.widgetError = widgetResult.error.message;
     else {
       state.widget = widgetResult.data;
@@ -1009,6 +1152,15 @@ function bind() {
     }
     if (action === 'add-weight') openWeight();
     if (action === 'add-workout') openWorkout(null);
+    if (action === 'strava-sync') syncStravaNow();
+    if (action === 'strava-disconnect') {
+      openConfirm('Disconnect Strava?', 'Synced workouts stay in the diary. You can reconnect anytime.', async () => {
+        await api('/api/strava/disconnect', { method: 'POST' });
+        await loadStrava();
+        toast('Strava disconnected');
+        renderDiary();
+      });
+    }
     if (action === 'edit-workout') openWorkout(state.day.workouts.find((workout) => workout.id === id));
     if (action === 'delete-workout') {
       const workout = state.day.workouts.find((item) => item.id === id);
@@ -1145,6 +1297,7 @@ function bind() {
 
 async function init() {
   bind();
+  readStravaBanner();
   const route = readRoute();
   state.view = route.view;
   try {
@@ -1164,6 +1317,7 @@ async function init() {
     ]);
     state.day = day;
     state.error = '';
+    await loadStrava();
     if (widgetResult.error) state.widgetError = widgetResult.error.message;
     else {
       state.widget = widgetResult.data;
