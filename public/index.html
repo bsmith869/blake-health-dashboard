@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080A">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Blake's nutrition diary: calories, macros, and weight loss.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Blake">
+  <title>Blake · Nutrition</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="13" fill="none" stroke="#2A3038" stroke-width="4"></circle>
+            <circle cx="18" cy="18" r="13" fill="none" stroke="#3DDC97" stroke-width="4" stroke-linecap="round" stroke-dasharray="81.7" stroke-dashoffset="34" transform="rotate(-90 18 18)"></circle>
+          </svg>
+        </span>
+        <div>
+          <p class="who">Blake</p>
+          <h1 id="view-title">Diary</h1>
+        </div>
+      </div>
+      <div class="desktop-tabs" role="tablist" aria-label="Sections">
+        <button type="button" class="tab" id="tab-diary-desktop" role="tab" aria-selected="true" aria-controls="view-diary">Diary</button>
+        <button type="button" class="tab" id="tab-widget-desktop" role="tab" aria-selected="false" aria-controls="view-widget">iPhone Widget</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section id="view-diary" role="tabpanel" aria-labelledby="tab-diary-desktop">
+        <div class="datebar">
+          <button type="button" class="nav-btn" id="prev-day" aria-label="Previous day">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </button>
+          <div class="date-readout">
+            <button type="button" id="jump-today" class="kicker">Today · Denver</button>
+            <label class="date-hit">
+              <span id="date-label">Loading</span>
+              <input id="date-input" type="date" aria-label="Choose date">
+            </label>
+          </div>
+          <button type="button" class="nav-btn" id="next-day" aria-label="Next day">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </button>
+        </div>
+        <div id="diary-root" aria-live="polite"></div>
+      </section>
+
+      <section id="view-widget" role="tabpanel" hidden aria-labelledby="tab-widget-desktop">
+        <p class="lede">A Home Screen widget for Scriptable, drawn from today's live diary in America/Denver.</p>
+        <div class="preview-stage">
+          <div class="preview-grid">
+            <figure>
+              <div id="preview-medium" class="preview-slot"></div>
+              <figcaption>Medium</figcaption>
+            </figure>
+            <figure>
+              <div id="preview-large" class="preview-slot"></div>
+              <figcaption>Large</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <ol class="steps">
+          <li>Install <strong>Scriptable</strong> from the App Store.</li>
+          <li>Open Scriptable, tap the plus button, paste this script, and name it <strong>Blake Nutrition</strong>.</li>
+          <li>Add a <strong>Medium</strong> or <strong>Large</strong> Scriptable widget to the Home Screen and choose the Blake Nutrition script.</li>
+          <li>Long-press the widget, choose <strong>Edit Widget</strong>, set <strong>When Interacting</strong> to <strong>Open URL</strong>, and paste the dashboard link. A normal tap also opens this diary, because the script sets the widget URL.</li>
+        </ol>
+
+        <div class="url-card">
+          <div>
+            <p class="eyebrow">Dashboard URL</p>
+            <code id="dash-url"></code>
+          </div>
+          <button type="button" class="btn" id="copy-url">Copy URL</button>
+        </div>
+        <p class="fine">Live data for the widget: <a id="api-link" href="/api/widget"><code id="api-url">/api/widget</code></a>. Meals can be logged at <code>/api/meals</code>. The page shows Blake only. No email or last name is stored.</p>
+
+        <div class="script-box">
+          <div class="script-head">
+            <span>scriptable.js</span>
+            <div class="script-actions">
+              <a class="btn" id="download-script" href="/api/scriptable.js" download="BlakeNutrition.js">Download</a>
+              <button type="button" class="btn primary" id="copy-script" data-testid="copy-script">Copy script</button>
+            </div>
+          </div>
+          <pre><code id="script-code">Loading script…</code></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="tabbar" aria-label="Sections">
+    <button type="button" id="tab-diary" aria-selected="true">Diary</button>
+    <button type="button" id="tab-widget" aria-selected="false">Widget</button>
+  </nav>
+
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <form id="form-meal" class="sheet">
+      <div class="sheet-head">
+        <h2 id="meal-title">Add meal</h2>
+        <button type="button" class="close" data-close aria-label="Close">Close</button>
+      </div>
+      <div class="segmented" role="radiogroup" aria-label="Meal type" id="meal-types">
+        <button type="button" data-meal="Breakfast">Breakfast</button>
+        <button type="button" data-meal="Lunch">Lunch</button>
+        <button type="button" data-meal="Dinner">Dinner</button>
+        <button type="button" data-meal="Snack">Snack</button>
+        <button type="button" data-meal="Other">Other</button>
+      </div>
+      <label class="wide">Name
+        <input name="name" required maxlength="140" autocomplete="off" placeholder="What did you eat?">
+      </label>
+      <label class="wide">Date
+        <input name="date" type="date" required>
+      </label>
+      <label class="wide">Calories
+        <input name="calories" type="number" inputmode="decimal" min="0" max="10000" step="0.1" required>
+      </label>
+      <div class="form-grid">
+        <label>Protein (g)
+          <input name="protein" type="number" inputmode="decimal" min="0" max="1000" step="0.1" placeholder="0">
+        </label>
+        <label>Carbs (g)
+          <input name="carbs" type="number" inputmode="decimal" min="0" max="1000" step="0.1" placeholder="0">
+        </label>
+        <label>Fat (g)
+          <input name="fat" type="number" inputmode="decimal" min="0" max="1000" step="0.1" placeholder="0">
+        </label>
+        <label>Fiber (g)
+          <input name="fiber" type="number" inputmode="decimal" min="0" max="1000" step="0.1" placeholder="0">
+        </label>
+      </div>
+      <p class="form-error" id="meal-error" role="alert"></p>
+      <button type="submit" class="btn primary" data-label="Save meal">Save meal</button>
+    </form>
+
+    <form id="form-weight" class="sheet" hidden>
+      <div class="sheet-head">
+        <h2 id="sheet-title">Log weigh-in</h2>
+        <button type="button" class="close" data-close aria-label="Close">Close</button>
+      </div>
+      <label class="wide">Date
+        <input name="date" type="date" required>
+      </label>
+      <label class="wide">Weight (lbs)
+        <input name="lbs" type="number" inputmode="decimal" min="50" max="700" step="0.1" required placeholder="178.0">
+      </label>
+      <p class="hint">Saving replaces the weigh-in already stored for that date.</p>
+      <p class="form-error" id="weight-error" role="alert"></p>
+      <button type="submit" class="btn primary" data-label="Save weigh-in">Save weigh-in</button>
+    </form>
+
+    <form id="form-workout" class="sheet" hidden>
+      <div class="sheet-head">
+        <h2 id="workout-title">Log workout</h2>
+        <button type="button" class="close" data-close aria-label="Close">Close</button>
+      </div>
+      <div class="segmented" role="radiogroup" aria-label="Source" id="workout-sources">
+        <button type="button" data-source="peloton">Peloton</button>
+        <button type="button" data-source="strava">Strava</button>
+        <button type="button" data-source="other">Other</button>
+      </div>
+      <label class="wide">Name
+        <input name="name" required maxlength="140" autocomplete="off" placeholder="Morning Peloton ride">
+      </label>
+      <label class="wide">Date
+        <input name="date" type="date" required>
+      </label>
+      <div class="form-grid">
+        <label>Calories
+          <input name="calories" type="number" inputmode="decimal" min="0" max="10000" step="0.1" placeholder="Optional">
+        </label>
+        <label>Duration (min)
+          <input name="durationMin" type="number" inputmode="decimal" min="0" max="1440" step="0.1" placeholder="Optional">
+        </label>
+        <label class="wide">Output (kJ)
+          <input name="outputKj" type="number" inputmode="decimal" min="0" max="20000" step="0.1" placeholder="Peloton output or Strava kJ">
+        </label>
+      </div>
+      <label class="wide">Notes
+        <textarea name="notes" maxlength="280" rows="3" placeholder="Optional"></textarea>
+      </label>
+      <p class="hint">Workout calories are logged here and do not raise the food target.</p>
+      <p class="form-error" id="workout-error" role="alert"></p>
+      <button type="submit" class="btn primary" data-label="Save workout">Save workout</button>
+    </form>
+
+    <form id="form-confirm" class="sheet" hidden>
+      <div class="sheet-head">
+        <h2 id="confirm-title">Delete this entry?</h2>
+        <button type="button" class="close" data-close aria-label="Close">Close</button>
+      </div>
+      <p id="confirm-body"></p>
+      <p class="form-error" id="confirm-error" role="alert"></p>
+      <div class="form-actions">
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn danger" data-label="Delete">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <noscript><p class="banner noscript">Blake's diary needs JavaScript enabled.</p></noscript>
+  <script src="/app.js"></script>
+</body>
+</html>
