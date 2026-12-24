@@ -52,7 +52,7 @@ const mock = http.createServer((req, res) => {
 });
 
 async function startApp(name) {
-  const app = createApp({ dbPath: path.join(tempDir, name + '.db') });
+  const app = await createApp({ dbPath: path.join(tempDir, name + '.db') });
   const server = await new Promise((resolve) => {
     const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
   });
@@ -69,7 +69,7 @@ async function startApp(name) {
     request,
     close: async () => {
       await new Promise((resolve) => server.close(resolve));
-      app.locals.close();
+      await app.locals.close();
     },
   };
 }

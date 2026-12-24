@@ -173,7 +173,7 @@ function runWidget(code, { family = 'medium', runsInWidget = true, failNet = fal
 }
 
 before(async () => {
-  const app = createApp({ dbPath });
+  const app = await createApp({ dbPath });
   server = await new Promise((resolve) => {
     const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
   });

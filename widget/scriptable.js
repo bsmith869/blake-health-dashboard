@@ -61,7 +61,7 @@ async function loadPayload() {
   const cachePath = fm.joinPath(fm.documentsDirectory(), CACHE_NAME);
   try {
     const request = new Request(API_URL);
-    request.timeoutInterval = 12;
+    request.timeoutInterval = 30;
     const json = await request.loadJSON();
     if (!isPayload(json)) throw new Error("Unexpected response");
     try {
